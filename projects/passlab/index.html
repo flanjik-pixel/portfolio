@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PassLab — анализ и генерация паролей</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <style>
+    .pl { padding: 56px 0 80px; }
+    .pl__meta {
+      font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      padding-bottom: 16px; margin-bottom: 30px; border-bottom: 1px solid var(--line);
+    }
+    .pl__title { font-size: clamp(30px, 5.4vw, 52px); line-height: 1; letter-spacing: -1.8px; margin: 0 0 14px; font-weight: 800; }
+    .pl__title .accent { color: var(--accent); }
+    .pl__sub { color: var(--ink-soft); margin: 0 0 32px; max-width: 640px; font-size: 16px; }
+
+    .pl__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 820px) { .pl__grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 26px;
+    }
+    .panel h2 {
+      margin: 0 0 20px; font-family: var(--mono); font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px; color: var(--ink);
+      padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    }
+
+    .pl__input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      outline: none;
+      transition: box-shadow 0.12s ease;
+    }
+    .pl__input:focus { box-shadow: 4px 4px 0 var(--accent); }
+    .pl__input::placeholder { color: var(--muted); }
+
+    /* Полоса оценки */
+    .meter { height: 12px; border: 2px solid var(--line); background: var(--paper); margin: 22px 0 12px; }
+    .meter__fill { height: 100%; width: 0; transition: width 0.28s ease, background 0.28s ease; }
+
+    .verdict { display: flex; justify-content: space-between; align-items: baseline; }
+    .verdict__label { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .verdict__time { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+
+    .checks { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 11px; }
+    .checks li { display: flex; align-items: center; gap: 11px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+    .checks .dot { width: 18px; height: 18px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; flex: 0 0 auto; }
+    .checks .dot--on { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .checks .dot--off { background: var(--paper); color: var(--muted); }
+
+    /* Генератор */
+    .gen__out {
+      margin: 18px 0;
+      padding: 16px;
+      border: 2px solid var(--line);
+      background: var(--paper-2);
+      font-family: var(--mono);
+      font-size: 17px;
+      word-break: break-all;
+      min-height: 24px;
+    }
+    .gen__opts { display: grid; gap: 14px; margin-bottom: 20px; }
+    .gen__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gen__row label { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+    .gen__row input[type="range"] { width: 130px; accent-color: var(--accent); }
+    .gen__row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .gen__val { color: var(--accent); font-weight: 700; min-width: 24px; text-align: right; font-family: var(--mono); }
+
+    .pl__back { display: inline-block; margin-top: 44px; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="container nav__inner">
+      <div class="brand"><span class="brand__dot"></span> PassLab</div>
+      <div class="nav__links">
+        <a href="../../index.html#projects">← К портфолио</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pl">
+    <div class="container">
+      <div class="pl__meta">Инструмент / анализ · генерация</div>
+      <h1 class="pl__title">Надёжность <span class="accent">пароля</span></h1>
+      <p class="pl__sub">
+        Проверь, насколько надёжен пароль, и сгенерируй новый. Понимает латиницу и
+        кириллицу. Всё считается прямо в браузере — пароль никуда не отправляется.
+      </p>
+
+      <div class="pl__grid">
+        <!-- Анализатор -->
+        <section class="panel">
+          <h2>Анализатор</h2>
+          <input id="pw-input" class="pl__input" type="text" placeholder="Введи пароль…" autocomplete="off" />
+
+          <div class="meter"><div class="meter__fill" id="meter-fill"></div></div>
+          <div class="verdict">
+            <span class="verdict__label" id="verdict-label">—</span>
+            <span class="verdict__time" id="verdict-time"></span>
+          </div>
+
+          <ul class="checks" id="checks"></ul>
+        </section>
+
+        <!-- Генератор -->
+        <section class="panel">
+          <h2>Генератор</h2>
+
+          <div class="gen__opts">
+            <div class="gen__row">
+              <label for="pw-len">Длина</label>
+              <input id="pw-len" type="range" min="6" max="40" value="16" />
+              <span class="gen__val" id="pw-len-val">16</span>
+            </div>
+            <div class="gen__row">
+              <label for="opt-upper">Заглавные (A–Z)</label>
+              <input id="opt-upper" type="checkbox" checked />
+            </div>
+            <div class="gen__row">
+              <label for="opt-lower">Строчные (a–z)</label>
+              <input id="opt-lower" type="checkbox" checked />
+            </div>
+            <div class="gen__row">
+              <label for="opt-digits">Цифры (0–9)</label>
+              <input id="opt-digits" type="checkbox" checked />
+            </div>
+            <div class="gen__row">
+              <label for="opt-symbols">Символы (!@#$…)</label>
+              <input id="opt-symbols" type="checkbox" checked />
+            </div>
+            <div class="gen__row">
+              <label for="opt-cyr">Кириллица (а–я)</label>
+              <input id="opt-cyr" type="checkbox" />
+            </div>
+          </div>
+
+          <div class="gen__out" id="gen-out">—</div>
+          <button class="btn btn--primary" id="gen-btn" type="button">Сгенерировать</button>
+        </section>
+      </div>
+
+      <a class="pl__back" href="../../index.html">← Вернуться в портфолио</a>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

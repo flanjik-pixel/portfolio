@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CertCheck — проверка сертификатов безопасности</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <style>
+    .cc { padding: 56px 0 80px; }
+    .cc__meta {
+      font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      padding-bottom: 16px; margin-bottom: 30px; border-bottom: 1px solid var(--line);
+    }
+    .cc__title { font-size: clamp(30px, 5.4vw, 52px); line-height: 1; letter-spacing: -1.8px; margin: 0 0 14px; font-weight: 800; }
+    .cc__title .accent { color: var(--accent); }
+    .cc__sub { color: var(--ink-soft); margin: 0 0 32px; max-width: 620px; font-size: 16px; }
+
+    .cc__form { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .cc__input {
+      flex: 1; min-width: 240px;
+      padding: 15px 18px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      outline: none;
+      transition: box-shadow 0.12s ease;
+    }
+    .cc__input:focus { box-shadow: 4px 4px 0 var(--accent); }
+    .cc__input::placeholder { color: var(--muted); }
+
+    .hints { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-bottom: 34px; }
+    .hints__label { color: var(--muted); font-family: var(--mono); font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; margin-right: 4px; }
+    .hint {
+      padding: 7px 13px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .hint:hover { background: var(--ink); color: var(--paper); }
+
+    #result { margin-top: 8px; }
+
+    .result--empty {
+      padding: 30px;
+      border: 2px dashed var(--line);
+      color: var(--muted);
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+    .result--empty .result__badge {
+      display: inline-block; margin-bottom: 12px;
+      padding: 5px 14px;
+      background: var(--danger); color: #fff;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    .result--card {
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 28px;
+      box-shadow: 6px 6px 0 var(--ink);
+      animation: rise 0.25s ease;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .result__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .result__number { color: var(--accent); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .result__product { margin: 8px 0 0; font-size: 26px; letter-spacing: -0.6px; }
+
+    .status {
+      padding: 7px 15px; font-family: var(--mono); font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; border: 2px solid var(--line);
+    }
+    .status--ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .status--danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .status--muted { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+    .result__grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px 26px; margin: 26px 0 20px;
+      padding-top: 22px; border-top: 1px solid var(--line);
+    }
+    .result__grid dt { color: var(--muted); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .result__grid dd { margin: 5px 0 0; font-size: 15px; }
+
+    .result__note {
+      margin: 0; padding-top: 18px; border-top: 1px solid var(--line);
+      color: var(--ink-soft); font-size: 14px;
+    }
+
+    .cc__count { margin: 0 0 26px; font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .cc__back { display: inline-block; margin-top: 44px; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="container nav__inner">
+      <div class="brand"><span class="brand__dot"></span> CertCheck</div>
+      <div class="nav__links">
+        <a href="../../index.html#projects">← К портфолио</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="cc">
+    <div class="container">
+      <div class="cc__meta">Реестр / ФСТЭК · ФСБ · Российское ПО</div>
+      <h1 class="cc__title">Проверка <span class="accent">сертификата</span></h1>
+      <p class="cc__sub">
+        Введи номер сертификата (например, «17/1»), название средства или имя
+        заявителя — сервис покажет карточку из реестра ФСТЭК.
+      </p>
+      <p class="cc__count" id="cc-count"></p>
+
+      <form id="cert-form" class="cc__form" autocomplete="off">
+        <input id="cert-input" class="cc__input" type="text"
+               placeholder="17/1" aria-label="Номер сертификата" />
+        <button class="btn btn--primary" type="submit">Проверить</button>
+      </form>
+
+      <div class="hints" id="hints">
+        <span class="hints__label">Примеры:</span>
+      </div>
+
+      <div id="result" aria-live="polite"></div>
+
+      <a class="cc__back" href="../../index.html">← Вернуться в портфолио</a>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
